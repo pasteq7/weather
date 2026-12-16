@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { ThemeColor } from '@/components/layout/theme-color';
 import { ThemeProvider } from '@/components/layout/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { AppProvider } from '@/app/context/AppContext';
@@ -33,6 +34,7 @@ export default function App() {
         enableSystem
         disableTransitionOnChange
       >
+        <ThemeColor />
         <AppProvider>
           <Suspense fallback={<div className="h-dvh w-full bg-background" aria-busy="true" />}>
             {isMobile ? <MobileWeatherApp /> : <DesktopWeatherApp />}

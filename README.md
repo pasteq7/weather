@@ -51,6 +51,10 @@ npm test         # Run weather parsing, location storage, and refresh scheduling
 npm run preview  # Serve the production build locally
 ```
 
+## Install as a desktop app
+
+The deployed site includes a web app manifest, so Chromium browsers (Edge, Chrome, Vivaldi) can install it in its own window without tabs or an address bar. In Edge, use **Apps > Install this site as an app**; in Chrome, use **Cast, save, and share > Install page as app**. The title bar follows the selected theme, and the app updates with each deployment. There is no service worker, so launching it requires a connection.
+
 ## Android
 
 Android packaging uses Capacitor and requires Java 21 plus the Android SDK.
