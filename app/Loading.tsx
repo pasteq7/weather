@@ -14,7 +14,7 @@ export default function Loading() {
           <div className="flex min-h-0 flex-col">
             <TodayWeatherCardSkeleton />
           </div>
-          <div className="weather-right-column flex min-h-0 flex-col gap-2.5">
+          <div className="weather-right-column @container flex min-h-0 flex-col gap-2.5">
             <WeatherDataGridSkeleton />
             <ForecastViewSkeleton type="hourly" />
           </div>
@@ -59,11 +59,11 @@ function TodayWeatherCardSkeleton() {
 
 function WeatherDataGridSkeleton() {
   return (
-    <Card className="weather-data-grid weather-surface grid grid-cols-3 gap-px overflow-hidden rounded-lg border-border/25 bg-border/35 p-px shadow-none min-[72rem]:grid-cols-6">
+    <Card className="weather-data-grid weather-surface grid grid-cols-3 gap-px overflow-hidden rounded-lg border-border/25 bg-border/35 p-px shadow-none @[46rem]:grid-cols-6">
       {Array.from({ length: WEATHER_DATA_CARD_COUNT }, (_, index) => (
-        <div key={index} className="weather-data-card min-h-16 min-w-0 bg-card/20 px-2 py-1.5 sm:min-h-[4.25rem] sm:px-2.5 sm:py-1.5 min-[72rem]:min-h-16 min-[72rem]:px-2.5 min-[72rem]:py-1.5">
+        <div key={index} className="weather-data-card min-h-16 min-w-0 bg-card/20 px-2 py-1.5 sm:min-h-[4.25rem] sm:px-2.5 sm:py-1.5 @[46rem]:min-h-16 @[46rem]:px-2 @[53rem]:px-2.5">
           <div className="flex h-full min-w-0 items-center gap-1.5 sm:gap-2">
-            <Skeleton className="weather-data-card__icon h-11 w-11 shrink-0 rounded-full sm:h-12 sm:w-12 min-[72rem]:h-11 min-[72rem]:w-11" />
+            <Skeleton className="weather-data-card__icon h-11 w-11 shrink-0 rounded-full sm:h-12 sm:w-12 @[46rem]:h-8 @[46rem]:w-8 @[53rem]:h-11 @[53rem]:w-11" />
             <div className="flex min-w-0 flex-1 items-center">
               <Skeleton className="h-6 w-3/4 rounded-md sm:h-7" />
             </div>

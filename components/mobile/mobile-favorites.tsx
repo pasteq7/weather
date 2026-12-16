@@ -29,7 +29,7 @@ export default function MobileFavorites() {
           <Star aria-hidden="true" fill={saved ? 'currentColor' : 'none'} />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] p-2" align="end">
+      <PopoverContent className="max-h-(--radix-popover-content-available-height) w-[min(22rem,calc(100vw-2rem))] overflow-y-auto p-2" align="end">
         <h2 className="px-2 py-2 text-sm font-semibold">{t('favoritesTitle')}</h2>
         {place && (
           <Button type="button" variant="outline" className="mb-2 w-full justify-start" disabled={isLoading}

@@ -81,7 +81,7 @@ function DailyForecastItem({ day, units, chartId, itemIndex, locale }: {
     >
       <p className="forecast-item__label max-w-full truncate text-sm font-medium">{capitalizedDayLabel}</p>
       <div className="forecast-item__icon relative flex items-center justify-center">
-        <div className={cn("h-full w-full transition-opacity duration-300", { "opacity-0": isHovered })}>
+        <div className={cn("forecast-item__glyph h-full w-full transition-opacity duration-300", { "opacity-0": isHovered })}>
           <div 
             key={`${chartId}-daily-${day.time}-${itemIndex}`} 
             className="weather-icon-container h-full w-full"
@@ -90,7 +90,7 @@ function DailyForecastItem({ day, units, chartId, itemIndex, locale }: {
             <CurrentWeatherIcon iconCode={icon} className="h-full w-full" />
           </div>
         </div>
-        <div className={cn("absolute inset-0 flex items-center justify-center p-1 text-center transition-opacity duration-300", { "opacity-0": !isHovered, "pointer-events-none": !isHovered })}>
+        <div className={cn("forecast-item__description absolute inset-0 flex items-center justify-center p-1 text-center transition-opacity duration-300", { "opacity-0": !isHovered, "pointer-events-none": !isHovered })}>
           <p className="text-xs capitalize">{description}</p>
         </div>
       </div>
@@ -137,7 +137,7 @@ function HourlyForecastItem({
     >
       <p className="forecast-item__label text-sm font-medium tabular-nums">{timeLabel}</p>
       <div className="forecast-item__icon relative flex items-center justify-center">
-        <div className={cn("h-full w-full transition-opacity duration-300", { "opacity-0": isHovered })}>
+        <div className={cn("forecast-item__glyph h-full w-full transition-opacity duration-300", { "opacity-0": isHovered })}>
           <div 
             key={`${chartId}-hourly-${hour.time}-${itemIndex}`} 
             className="weather-icon-container h-full w-full"
@@ -146,7 +146,7 @@ function HourlyForecastItem({
             <CurrentWeatherIcon iconCode={icon} className="h-full w-full" />
           </div>
         </div>
-        <div className={cn("absolute inset-0 flex items-center justify-center p-1 text-center transition-opacity duration-300", { "opacity-0": !isHovered, "pointer-events-none": !isHovered })}>
+        <div className={cn("forecast-item__description absolute inset-0 flex items-center justify-center p-1 text-center transition-opacity duration-300", { "opacity-0": !isHovered, "pointer-events-none": !isHovered })}>
           <p className="text-xs capitalize">{description}</p>
         </div>
       </div>
@@ -586,7 +586,7 @@ export default function ForecastView({ type, weatherData, units }: ForecastViewP
                   >
                     {type === 'daily'
                       ? (listData as DailyDataPoint[]).map((day, index) => (
-                          <div key={`${day.time}-${index}`} className={cn("h-full shrink-0 snap-start", listItemWidth)}>
+                          <div key={`${day.time}-${index}`} className={cn("h-full min-w-0 shrink-0 snap-start", listItemWidth)}>
                             <MemoDailyForecastItem
                               day={day}
                               units={units}
@@ -597,7 +597,7 @@ export default function ForecastView({ type, weatherData, units }: ForecastViewP
                           </div>
                         ))
                       : (listData as HourlyDataPoint[]).map((hour, index) => (
-                          <div key={`${hour.time}-${index}`} className={cn("h-full shrink-0 snap-start", listItemWidth)}>
+                          <div key={`${hour.time}-${index}`} className={cn("h-full min-w-0 shrink-0 snap-start", listItemWidth)}>
                             <MemoHourlyForecastItem
                               hour={hour}
                               units={units}

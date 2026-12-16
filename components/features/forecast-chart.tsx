@@ -60,10 +60,12 @@ export default function ForecastChart({
           ticks={ticks}
           tickFormatter={tickFormatter}
           tickLine={false}
+          tickSize={2}
+          height={32}
           axisLine={false}
           stroke="var(--muted-foreground)"
           tick={{ fill: 'var(--muted-foreground)', opacity: 0.8 }}
-          fontSize={12}
+          fontSize="0.75rem"
         />
         <YAxis
           yAxisId="temp"
@@ -74,7 +76,7 @@ export default function ForecastChart({
           tickFormatter={(value) => `${value}\u00B0`}
           domain={tempDomain}
           ticks={tempTicks}
-          fontSize={12}
+          fontSize="0.75rem"
         />
         <YAxis yAxisId="rain" hide domain={[0, 105]} />
         <YAxis yAxisId="wind" hide domain={[0, 'dataMax + 10']} />

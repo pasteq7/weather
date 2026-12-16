@@ -3,7 +3,7 @@ import { ThemeProvider } from '@/components/layout/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { AppProvider } from '@/app/context/AppContext';
 import { LanguageProvider } from '@/app/context/LanguageProvider';
-import { useMediaQuery } from '@/hooks/use-media-query';
+import { useMobileLayout } from '@/hooks/use-mobile-layout';
 import { Locale, routing } from '@/i18n-config';
 import enMessages from '@/messages/en.json';
 import frMessages from '@/messages/fr.json';
@@ -18,7 +18,7 @@ const allMessages = {
 
 export default function App() {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const isMobile = useMediaQuery('(max-width: 49.999rem)');
+  const isMobile = useMobileLayout();
 
   return (
     <LanguageProvider

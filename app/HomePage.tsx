@@ -71,7 +71,7 @@ export default function HomePage({ activeView }: HomePageProps) {
               <div className="flex min-h-0 flex-col">
                 <TodayWeatherCard weatherData={weatherData} units={units} location={weatherData.name} />
               </div>
-              <div className="weather-right-column flex min-h-0 flex-col gap-2.5">
+              <div className="weather-right-column @container flex min-h-0 flex-col gap-2.5">
                 <WeatherDataGrid weatherData={weatherData} units={units} />
                 <ForecastView type="hourly" weatherData={weatherData} units={units} />
               </div>

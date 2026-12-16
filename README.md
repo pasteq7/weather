@@ -12,6 +12,7 @@ A responsive weather dashboard built with React and Vite. Search for a place or 
 - Restores the last successfully loaded location on the next visit, while keeping device location available through the location button.
 - Refreshes weather hourly while the app is visible, checks for stale data when returning to the app, and provides an explicit refresh button with the last successful update time. A failed refresh keeps the previous forecast visible with a retryable error.
 - Includes an embedded Windy precipitation radar centered on the selected location.
+- Adapts from foldable cover screens to 4K monitors: a phone layout (with a side rail in landscape) below 50rem wide or on short screens, and a dashboard that scales up on large monitors and lists all 14 days as rows on upright tablets.
 - Has a dedicated mobile bottom navigation and Settings page for language, units, theme (light, dark, or system), and weather-icon style.
 - Supports English and French, metric and imperial units, light, dark, and system themes, and three weather-icon styles.
 - Persists units, icon style, language, theme, favorite locations, and the desktop dashboard/radar view preference in the browser.

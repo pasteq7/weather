@@ -361,7 +361,7 @@ export default function TopBar({ activeView, onViewChange }: TopBarProps) {
             <PopoverTrigger asChild>
               <Button className="weather-search-form__button h-10 w-10 rounded-none sm:h-9 sm:w-9" variant="ghost" size="icon" aria-label={t('TopBar.favoritesTooltip')}><ChevronDown className="h-4 w-4" /></Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] p-2">
+            <PopoverContent className="max-h-(--radix-popover-content-available-height) w-[min(22rem,calc(100vw-2rem))] overflow-y-auto p-2">
               <div className="grid gap-1">
                 <h4 className="px-2 py-1.5 text-sm font-medium leading-none text-muted-foreground">{t('TopBar.favoritesTitle')}</h4>
                 {favorites.length > 0 ? (
@@ -400,7 +400,7 @@ export default function TopBar({ activeView, onViewChange }: TopBarProps) {
             <div
               id="location-suggestions"
               role="listbox"
-              className="absolute left-0 right-0 top-[calc(100%+0.35rem)] z-50 overflow-hidden rounded-md border border-border/60 bg-popover p-1 text-popover-foreground shadow-lg"
+              className="absolute left-0 right-0 top-[calc(100%+0.35rem)] z-50 max-h-[calc(100dvh-4.5rem)] overflow-y-auto rounded-md border border-border/60 bg-popover p-1 text-popover-foreground shadow-lg"
             >
               {isSearchingLocations && suggestions.length === 0 ? (
                 <p className="px-2 py-2 text-sm text-muted-foreground">{t('TopBar.searchingLocations')}</p>

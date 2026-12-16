@@ -101,7 +101,7 @@ export default function MobileHomePage({
           <h2>{labels.daily}</h2>
         </header>
         <div className="mobile-daily-preview__grid">
-          {data.daily.time.slice(0, 4).map((time, index) => (
+          {data.daily.time.slice(0, 7).map((time, index) => (
             <button type="button" key={time}>
               <span>{shortDay(time, locale)}</span>
               <MobileWeatherIcon code={data.daily.weather_code[index]} className="mobile-daily-preview__icon" />

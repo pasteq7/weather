@@ -73,7 +73,7 @@ export default function MobileHourlyPage({
       </section>
 
       <section className="mobile-panel mobile-hour-strip" data-swipe-ignore="true">
-        {hours.filter((_, index) => index % 3 === 0).slice(0, 6).map((hour) => (
+        {hours.filter((_, index) => index % 3 === 0).map((hour) => (
           <article key={hour.time}>
             <time>{formatHour(hour.time, data.timezone, locale)}</time>
             <MobileWeatherIcon code={hour.code} isDay={hour.isDay} className="mobile-hour-strip__icon" />

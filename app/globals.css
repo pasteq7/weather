@@ -334,10 +334,6 @@ body,
   overflow: hidden !important;
 }
 
-.forecast-card--daily {
-  max-height: 400px;
-}
-
 .forecast-card__list-shell {
   position: relative;
 }
@@ -488,19 +484,24 @@ body,
 @media (min-width: 50rem) {
   .weather-shell {
     gap: clamp(0.6rem, 1.4vh, 0.85rem) !important;
-    padding: clamp(0.6rem, 1.6vh, 0.9rem) !important;
+    --shell-padding: clamp(0.6rem, 1.6vh, 0.9rem);
+    padding:
+      max(var(--shell-padding), env(safe-area-inset-top))
+      max(var(--shell-padding), env(safe-area-inset-right))
+      max(var(--shell-padding), env(safe-area-inset-bottom))
+      max(var(--shell-padding), env(safe-area-inset-left)) !important;
   }
 
   .weather-dashboard {
     gap: clamp(0.55rem, 1.25vh, 0.75rem) !important;
-    overflow: hidden !important;
+    overflow: hidden auto !important;
     padding: 0 !important;
   }
 
   .weather-summary-grid {
-    flex: 0 0 clamp(13rem, 55%, 19.75rem) !important;
+    flex: 1 0 18rem !important;
     gap: clamp(0.5rem, 1.2vh, 0.7rem) !important;
-    min-height: 0 !important;
+    max-height: 30rem;
   }
 
   .weather-right-column {
@@ -544,16 +545,16 @@ body,
   }
 
   .today-weather-card__icon {
-    height: clamp(5.4rem, 18.75vh, 8.85rem) !important;
-    width: clamp(5.4rem, 18.75vh, 8.85rem) !important;
+    height: clamp(5.4rem, min(18.75vh, 45cqi), 12rem) !important;
+    width: clamp(5.4rem, min(18.75vh, 45cqi), 12rem) !important;
   }
 
   .today-weather-card__temperature {
-    font-size: clamp(3.3rem, 10.5vh, 4.875rem) !important;
+    font-size: clamp(3.3rem, min(10.5vh, 25cqi), 6rem) !important;
   }
 
   .forecast-item__icon {
-    height: clamp(2.35rem, 56%, 5rem) !important;
+    height: clamp(2.35rem, 56%, 7rem) !important;
     width: auto !important;
   }
 
@@ -574,12 +575,16 @@ body,
   }
 
   .forecast-card--daily {
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
+    flex: 1 0 13.5rem !important;
+    max-height: 30rem;
   }
 
   .forecast-card--daily .forecast-card__visual {
     height: clamp(5.4rem, 17vh, 8rem) !important;
+  }
+
+  .weather-footer {
+    flex-shrink: 0;
   }
 
   .forecast-card__visual [data-slot="chart"] {
@@ -588,62 +593,73 @@ body,
   }
 }
 
+/*
+ * Large monitors: scale the whole rem-based dashboard up instead of leaving it a
+ * small block in the middle. Never below the user's own browser font size.
+ */
 @media (min-width: 72rem) and (min-height: 54rem) {
+  html:has(.weather-shell) {
+    font-size: clamp(100%, min(0.95vw, 1.75vh), 200%);
+  }
+}
 
-  html,
-  body,
-  #root {
-    height: auto;
-    min-height: 100%;
-    overflow: visible;
+/* Upright tablets and monitors: the daily list becomes rows, so all 14 days fit. */
+@media (min-width: 50rem) and (min-height: 64rem) and (orientation: portrait) {
+  html:has(.weather-shell) {
+    font-size: clamp(100%, min(1.8vw, 1.35vh), 200%);
   }
 
-  body {
-    min-height: 100dvh;
-    overflow-x: hidden;
-    overflow-y: auto;
-  }
-
-  .weather-shell {
-    display: flex !important;
-    flex-direction: column !important;
-    height: auto !important;
-    max-height: none !important;
-    min-height: 100dvh !important;
-    overflow-x: hidden !important;
-    overflow-y: visible !important;
-  }
-
-  .weather-dashboard {
-    height: auto !important;
-    overflow: visible !important;
+  .forecast-card--daily .forecast-card__list-shell::before,
+  .forecast-card--daily .forecast-card__list-shell::after {
+    display: none;
   }
 
   .weather-summary-grid {
-    flex: 0 0 auto !important;
+    flex: 0 0 clamp(21rem, 30%, 30rem) !important;
   }
 
   .forecast-card--daily {
-    flex: 0 0 auto !important;
-    height: clamp(18.5rem, 40vh, 18.5rem) !important;
-    max-height: 400px !important;
+    max-height: 64rem !important;
   }
 
-  .forecast-card--hourly .forecast-item {
-    gap: 0.12rem !important;
-    padding: 0.1rem 0.25rem !important;
+  .forecast-card--daily .forecast-card__list {
+    flex-direction: column;
+    overflow: hidden auto;
+    scroll-snap-type: none;
   }
 
-  .forecast-card--hourly .forecast-item__label {
-    font-size: 0.75rem !important;
+  .forecast-card--daily .forecast-card__list > * {
+    display: grid;
+    flex: 1 0 2.6rem;
+    min-height: 0;
   }
 
-  .forecast-card--hourly .forecast-item__icon {
-    height: clamp(1.85rem, 50%, 3rem) !important;
+  .forecast-card--daily .forecast-card__list > * + * {
+    border-top: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
   }
 
-  .forecast-card--hourly .forecast-item__value {
-    font-size: 0.875rem !important;
+  .forecast-card--daily .forecast-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+    grid-template-rows: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .forecast-card--daily .forecast-item__icon {
+    height: min(100%, 3.5rem) !important;
+  }
+
+  /* There is room beside the icon, so the description no longer needs a hover. */
+  .forecast-card--daily .forecast-item__glyph,
+  .forecast-card--daily .forecast-item__description {
+    opacity: 1;
+  }
+
+  .forecast-card--daily .forecast-item__description {
+    inset: 0 auto 0 calc(100% + 0.5rem);
+    justify-content: flex-start;
+    text-align: left;
+    white-space: nowrap;
   }
 }
 
@@ -658,14 +674,9 @@ body,
 }
 
 @media (min-width: 50rem) and (max-height: 600px) {
-  body {
-    font-size: 0.8125rem;
-  }
-
   .weather-shell {
+    --shell-padding: 0.5rem;
     gap: 0.5rem !important;
-    grid-template-rows: auto minmax(0, 1fr) !important;
-    padding: 0.5rem !important;
   }
 
   .weather-top-bar,
@@ -704,15 +715,12 @@ body,
 
   .weather-dashboard {
     gap: 0.5rem !important;
-    overflow: hidden !important;
-    padding: 0 !important;
   }
 
   .weather-summary-grid {
-    flex: 0 0 14.5rem !important;
+    flex-basis: 16rem !important;
     gap: 0.5rem !important;
     grid-template-columns: minmax(16rem, 0.82fr) minmax(0, 1.72fr) !important;
-    min-height: 0 !important;
   }
 
   .weather-right-column {
@@ -722,26 +730,17 @@ body,
 
   .weather-data-card {
     gap: 0.4rem !important;
-    min-height: 3.5rem !important;
-    padding: 0.3rem 0.5rem !important;
+    min-height: 2.6rem !important;
+    padding: 0.2rem 0.5rem !important;
   }
 
   .weather-data-card__icon {
-    height: 2.5rem !important;
-    width: 2.5rem !important;
-  }
-
-  .weather-data-card__title {
-    font-size: 0.65rem !important;
-    line-height: 1.05 !important;
+    height: 2rem !important;
+    width: 2rem !important;
   }
 
   .weather-data-card__value {
     font-size: 0.95rem !important;
-  }
-
-  .weather-data-card__unit {
-    font-size: 0.62rem !important;
   }
 
   .today-weather-card,
@@ -765,7 +764,7 @@ body,
   }
 
   .today-weather-card__description {
-    font-size: 0.68rem !important;
+    font-size: 0.75rem !important;
     margin-top: 0.25rem !important;
   }
 
@@ -794,7 +793,7 @@ body,
   }
 
   .today-weather-card__feels-like {
-    font-size: 0.65rem !important;
+    font-size: 0.75rem !important;
   }
 
   .today-weather-card__range {
@@ -834,9 +833,6 @@ body,
 
   .forecast-card__legend {
     display: none !important;
-    font-size: 0.62rem !important;
-    gap: 0.5rem !important;
-    min-height: 0.75rem !important;
   }
 
   .forecast-card--hourly {
@@ -849,8 +845,7 @@ body,
   }
 
   .forecast-card--daily {
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
+    flex-basis: 11.5rem !important;
   }
 
   .forecast-card--daily .forecast-card__visual {
@@ -859,12 +854,7 @@ body,
 
   .forecast-card__visual [data-slot="chart"] {
     aspect-ratio: auto !important;
-    font-size: 0.62rem !important;
     height: 100% !important;
-  }
-
-  .forecast-card__visual .recharts-cartesian-axis-tick-value {
-    font-size: 0.58rem !important;
   }
 
   .forecast-item {
@@ -873,7 +863,7 @@ body,
   }
 
   .forecast-item__label {
-    font-size: 0.56rem !important;
+    font-size: 0.75rem !important;
   }
 
   .forecast-item__icon {
@@ -893,10 +883,38 @@ body,
   }
 
   .forecast-item__value {
-    font-size: 0.62rem !important;
+    font-size: 0.75rem !important;
   }
 
   .weather-footer {
     display: none !important;
+  }
+}
+
+/* Touch screens that get the dashboard (tablets): finger-sized controls. */
+@media (min-width: 50rem) and (pointer: coarse) {
+  .weather-search-form,
+  .weather-search-form input,
+  .weather-top-bar__time,
+  .weather-top-bar__actions {
+    height: 2.75rem !important;
+  }
+
+  .weather-search-form button:not([role="option"]),
+  .weather-top-bar__actions button {
+    height: 2.75rem !important;
+    width: 2.75rem !important;
+  }
+
+  .forecast-card__controls button {
+    height: 2.5rem !important;
+    min-width: 2.5rem !important;
+  }
+}
+
+/* iOS zooms the whole page when a field with text under 16px is focused. */
+@supports (-webkit-touch-callout: none) {
+  .weather-search-form input {
+    font-size: max(16px, 0.8125rem) !important;
   }
 }
