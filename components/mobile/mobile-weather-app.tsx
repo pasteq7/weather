@@ -165,6 +165,7 @@ export default function MobileWeatherApp() {
         labels={labels}
         units={units}
         onGeolocate={handleGeolocate}
+        onOpenDaily={() => changeView('daily')}
         onSearch={setLocationByName}
         onSuggestion={setLocationBySuggestion}
       />

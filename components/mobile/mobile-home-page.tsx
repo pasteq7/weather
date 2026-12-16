@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Droplets, Ellipsis, Gauge, Sunrise, Sunset, Wind } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { WeatherData } from '@/lib/types';
-import { formatPressure, formatVisibility, formatWindSpeed, mapWmoToWeather } from '@/lib/utils';
+import { formatDayLabel, getCurrentHourIndex, formatPressure, formatVisibility, formatWindSpeed, mapWmoToWeather } from '@/lib/utils';
 import CurrentWeatherIcon from '@/components/icons/current-weather-icon';
 import RefreshControl from '@/components/features/refresh-control';
 import MobileSearch from './mobile-search';
@@ -14,6 +14,7 @@ export default function MobileHomePage({
   labels,
   units,
   onGeolocate,
+  onOpenDaily,
   onSearch,
   onSuggestion,
 }: {
@@ -21,6 +22,7 @@ export default function MobileHomePage({
   labels: MobileLabels;
   units: 'metric' | 'imperial';
   onGeolocate: () => void;
+  onOpenDaily: () => void;
   onSearch: (location: string) => void;
   onSuggestion: (suggestion: { name: string; lat: number; lon: number }) => void;
 }) {
@@ -35,8 +37,7 @@ export default function MobileHomePage({
   const low = Math.round(data.daily.temperature_2m_min[0]);
   const [wind, windUnit] = formatWindSpeed(data.current.wind_speed_10m, units);
   const [pressure, pressureUnit] = formatPressure(data.current.pressure_msl, units);
-  const nowIndex = data.hourly.time.findIndex((time) => time >= data.current.time);
-  const visibilityRaw = data.hourly.visibility[Math.max(0, nowIndex)];
+  const visibilityRaw = data.hourly.visibility[getCurrentHourIndex(data.hourly.time)];
   const [visibility, visibilityUnit] = formatVisibility(visibilityRaw, units);
   const temperatureUnit = units === 'imperial' ? '°F' : '°C';
 
@@ -102,8 +103,8 @@ export default function MobileHomePage({
         </header>
         <div className="mobile-daily-preview__grid">
           {data.daily.time.slice(0, 7).map((time, index) => (
-            <button type="button" key={time}>
-              <span>{shortDay(time, locale)}</span>
+            <button type="button" key={time} onClick={onOpenDaily}>
+              <span>{shortDay(time, data.timezone, locale)}</span>
               <MobileWeatherIcon code={data.daily.weather_code[index]} className="mobile-daily-preview__icon" />
               <strong>{Math.round(data.daily.temperature_2m_max[index])}°<small> / {Math.round(data.daily.temperature_2m_min[index])}°</small></strong>
             </button>
@@ -123,8 +124,6 @@ function formatClock(timestamp: number | null, timezone: string) {
   });
 }
 
-function shortDay(timestamp: number, locale: string) {
-  return new Intl.DateTimeFormat(locale, { weekday: 'short' })
-    .format(new Date(timestamp * 1000))
-    .replace('.', '');
+function shortDay(timestamp: number, timezone: string, locale: string) {
+  return formatDayLabel(timestamp, timezone, locale, { weekday: 'short' }).replace('.', '');
 }

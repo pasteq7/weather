@@ -82,6 +82,18 @@ const isNumber = (value: unknown): value is number =>
 const isArrayOfLength = (value: unknown, length: number): value is unknown[] =>
   Array.isArray(value) && value.length === length;
 
+// Older WebViews may not know a recently added zone name, and formatting with an
+// unknown zone throws. Fall back to the matching fixed offset.
+const getSupportedTimezone = (timezone: string, utcOffsetSeconds: unknown) => {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: timezone });
+    return timezone;
+  } catch {
+    const hours = isNumber(utcOffsetSeconds) ? Math.round(utcOffsetSeconds / 3600) : 0;
+    return hours === 0 ? 'UTC' : `Etc/GMT${hours > 0 ? '-' : '+'}${Math.abs(hours)}`;
+  }
+};
+
 // Open-Meteo can return null for a variable or a forecast hour while other
 // variables remain usable. Keep gaps as null instead of rejecting the response.
 export const parseWeatherData = (data: unknown): WeatherData | null => {
@@ -132,6 +144,7 @@ export const parseWeatherData = (data: unknown): WeatherData | null => {
 
   return {
     ...data,
+    timezone: getSupportedTimezone(data.timezone, data.utc_offset_seconds),
     current: {
       ...current,
       apparent_temperature: isNumber(current.apparent_temperature) ? current.apparent_temperature : null,
@@ -252,7 +265,7 @@ export const getCityNameFromCoordinates = async (latitude: number, longitude: nu
     }
 };
 
-export const fetchWeatherData = async (latitude: number, longitude: number, units: string = 'metric', timezone: string = 'auto', signal?: AbortSignal): Promise<WeatherData> => {
+export const fetchWeatherData = async (latitude: number, longitude: number, units: string = 'metric', signal?: AbortSignal): Promise<WeatherData> => {
   const isImperial = units === 'imperial';
 
   const params = new URLSearchParams({
@@ -262,7 +275,7 @@ export const fetchWeatherData = async (latitude: number, longitude: number, unit
     hourly: 'temperature_2m,precipitation_probability,weather_code,visibility,is_day,wind_speed_10m',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset',
     timeformat: 'unixtime',
-    timezone: timezone,
+    timezone: 'auto', // Days, highs and lows follow the location's calendar, not the device's.
     forecast_days: '14',
     temperature_unit: isImperial ? 'fahrenheit' : 'celsius',
     wind_speed_unit: isImperial ? 'mph' : 'kmh',
@@ -278,9 +291,9 @@ export const fetchWeatherData = async (latitude: number, longitude: number, unit
   return weatherData;
 };
 
-export const fetchWeatherByCity = async (city: string, units: string = 'metric', timezone: string = 'auto', signal?: AbortSignal) => {
+export const fetchWeatherByCity = async (city: string, units: string = 'metric', signal?: AbortSignal) => {
   const { latitude, longitude, name } = await getCoordinatesForCity(city, signal);
-  const weatherData = await fetchWeatherData(latitude, longitude, units, timezone, signal);
+  const weatherData = await fetchWeatherData(latitude, longitude, units, signal);
   
   return { ...weatherData, name, latitude, longitude };
 };

@@ -59,7 +59,6 @@ export const LanguageProvider = ({ children, initialLocale, allMessages, timeZon
         locale={locale} 
         messages={messages} 
         timeZone={timeZone}
-        key={locale}
       >
         {children}
       </NextIntlClientProvider>

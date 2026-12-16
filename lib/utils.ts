@@ -69,6 +69,18 @@ export const formatTime = (time: Date, timezone: string, units: string) => {
   });
 };
 
+// Daily timestamps mark local midnight at today's UTC offset, so after a clock
+// change they can fall on the previous evening. Midday always gives the right date.
+export const formatDayLabel = (
+  timestamp: number,
+  timezone: string,
+  locale: string,
+  options: Intl.DateTimeFormatOptions
+) => new Intl.DateTimeFormat(locale, { ...options, timeZone: timezone }).format(new Date((timestamp + 43_200) * 1000));
+
+export const getCurrentHourIndex = (times: number[], now = Date.now() / 1000) =>
+  Math.max(0, times.findLastIndex((time) => time <= now));
+
 /**
  * NOTE: This function is not recommended for getting chart midnight lines.
  * The `weatherData.daily.time` array from the API should be used directly.

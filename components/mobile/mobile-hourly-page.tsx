@@ -18,7 +18,8 @@ export default function MobileHourlyPage({
 }) {
   const locale = useLocale();
   const [visibleSeries, setVisibleSeries] = useState({ rain: true, wind: false });
-  const start = Math.max(0, data.hourly.time.findIndex((time) => time >= data.current.time));
+  const now = Date.now() / 1000;
+  const start = Math.max(0, data.hourly.time.findIndex((time) => time >= now));
   const hours = data.hourly.time.slice(start, start + 24).map((time, index) => ({
     time,
     temp: data.hourly.temperature_2m[start + index],

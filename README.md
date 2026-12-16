@@ -10,7 +10,9 @@ A responsive weather dashboard built with React and Vite. Search for a place or 
 - Provides a 24-hour hourly forecast and a 14-day daily forecast. Desktop supports chart and compact-list views; mobile offers an hourly temperature chart with optional rain and wind lines, plus a focused daily list.
 - Searches Open-Meteo locations with keyboard-friendly suggestions and lets you save favorite places on desktop and mobile. New favorites store coordinates so reopening a place does not require another city lookup; existing name-only favorites upgrade after a successful lookup.
 - Restores the last successfully loaded location on the next visit, while keeping device location available through the location button.
-- Refreshes weather hourly while the app is visible, checks for stale data when returning to the app, and provides an explicit refresh button with the last successful update time. A failed refresh keeps the previous forecast visible with a retryable error.
+- Shows the last saved forecast (up to 24 hours old) immediately at launch, then refreshes it in the background. If the weather service cannot be reached, the saved forecast stays visible; the Android app can therefore open offline.
+- Uses the selected location's own timezone for days, highs and lows, sunrise, sunset, and forecast hours.
+- Refreshes weather hourly while the app is visible, checks for stale data when returning to the app, and provides an explicit refresh button with the last successful update time. A failed refresh keeps the previous forecast visible with a retryable error, and retries on its own when a lost connection returns.
 - Includes an embedded Windy precipitation radar centered on the selected location.
 - Adapts from foldable cover screens to 4K monitors: a phone layout (with a side rail in landscape) below 50rem wide or on short screens, and a dashboard that scales up on large monitors and lists all 14 days as rows on upright tablets.
 - Has a dedicated mobile bottom navigation and Settings page for language, units, theme (light, dark, or system), and weather-icon style.

@@ -10,7 +10,8 @@ import {
   formatPressure, 
   formatVisibility, 
   formatWindSpeed,
-  formatTime 
+  formatTime,
+  getCurrentHourIndex
 } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
@@ -26,13 +27,7 @@ export default function WeatherDataGrid({ weatherData, units }: WeatherDataGridP
   const humidity = formatHumidity(current.relative_humidity_2m);
   const pressure = formatPressure(current.pressure_msl, units);
   
-  const now = new Date();
-  const currentHourIndex = hourly.time.findIndex(t => {
-    const hourDate = new Date(t * 1000);
-    return hourDate.getHours() === now.getHours() && hourDate.getDate() === now.getDate();
-  });
-  const visibilityValue = currentHourIndex !== -1 ? hourly.visibility[currentHourIndex] : hourly.visibility[0];
-  const visibility = formatVisibility(visibilityValue, units);
+  const visibility = formatVisibility(hourly.visibility[getCurrentHourIndex(hourly.time)], units);
   
   const sunrise = daily.sunrise[0] === null ? '--' : formatTime(new Date(daily.sunrise[0] * 1000), timezone, units);
   const sunset = daily.sunset[0] === null ? '--' : formatTime(new Date(daily.sunset[0] * 1000), timezone, units);

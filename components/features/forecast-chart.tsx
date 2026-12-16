@@ -20,6 +20,7 @@ interface ForecastChartProps {
   tempTicks: number[];
   tickFormatter: (tick: number) => string;
   ticks?: number[];
+  timezone: string;
   units: string;
 }
 
@@ -34,6 +35,7 @@ export default function ForecastChart({
   tempTicks,
   tickFormatter,
   ticks,
+  timezone,
   units,
 }: ForecastChartProps) {
   return (
@@ -92,6 +94,7 @@ export default function ForecastChart({
                 hour: '2-digit',
                 minute: '2-digit',
                 hour12: units === 'imperial',
+                timeZone: timezone,
               })}
               formatter={(value, name, item) => {
                 let displayValue: string;

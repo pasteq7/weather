@@ -2,13 +2,13 @@
 
 'use client';
 
-import { lazy, memo, Suspense, useMemo, useCallback, useState, useEffect, useRef, type MouseEvent, type WheelEvent } from 'react';
+import { lazy, memo, Suspense, useMemo, useCallback, useState, useEffect, useRef, type MouseEvent } from 'react';
 import { useViewPreference } from '@/hooks/use-view-preference'; 
 import { Card, CardContent } from '@/components/ui/card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { BarChart, List, Thermometer, Wind, Droplets } from 'lucide-react';
-import { formatTemperature, mapWmoToWeather, cn } from '@/lib/utils';
+import { formatDayLabel, formatTemperature, mapWmoToWeather, cn } from '@/lib/utils';
 import { WeatherData, DailyDataPoint, HourlyDataPoint } from '@/lib/types';
 import CurrentWeatherIcon from '../icons/current-weather-icon';
 import { Skeleton } from '../ui/skeleton';
@@ -56,9 +56,10 @@ function useHorizontalMouseDrag() {
   return { onMouseDown: handleMouseDown };
 }
 
-function DailyForecastItem({ day, units, chartId, itemIndex, locale }: { 
+function DailyForecastItem({ day, units, timezone, chartId, itemIndex, locale }: { 
   day: DailyDataPoint; 
   units: string; 
+  timezone: string; 
   chartId: string;
   itemIndex: number;
   locale: string;
@@ -69,8 +70,7 @@ function DailyForecastItem({ day, units, chartId, itemIndex, locale }: {
   const [minTemp] = formatTemperature(day.temperature_2m_min, units);
   const { icon, descriptionKey } = mapWmoToWeather(day.weather_code, 1);
   const description = t(descriptionKey);
-  const date = new Date(day.time * 1000);
-  const dayLabel = date.toLocaleDateString(locale, { weekday: 'long' });
+  const dayLabel = formatDayLabel(day.time, timezone, locale, { weekday: 'long' });
   const capitalizedDayLabel = dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1);
 
   return (
@@ -194,20 +194,23 @@ export default function ForecastView({ type, weatherData, units }: ForecastViewP
   const [currentTimestamp, setCurrentTimestamp] = useState(() => Math.floor(Date.now() / 1000));
   const horizontalMouseDrag = useHorizontalMouseDrag();
 
-  const handleListWheel = useCallback((event: WheelEvent<HTMLDivElement>) => {
-    const scrollElement = event.currentTarget;
-    const distance = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-    if (distance === 0 || scrollElement.scrollWidth <= scrollElement.clientWidth) return;
+  // React registers wheel handlers as passive, so this one is attached directly
+  // to be able to stop the page from scrolling along with the list.
+  const listRef = useCallback((scrollElement: HTMLDivElement | null) => {
+    if (!scrollElement) return;
 
-    const nextScrollLeft = Math.max(0, Math.min(
-      scrollElement.scrollLeft + distance,
-      scrollElement.scrollWidth - scrollElement.clientWidth
-    ));
+    const handleWheel = (event: WheelEvent) => {
+      // The browser already handles sideways trackpad scrolling.
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
 
-    if (nextScrollLeft !== scrollElement.scrollLeft) {
-      scrollElement.scrollLeft = nextScrollLeft;
-      event.preventDefault();
-    }
+      const previousScrollLeft = scrollElement.scrollLeft;
+      scrollElement.scrollLeft += event.deltaY;
+      // At either end, let the page scroll instead.
+      if (scrollElement.scrollLeft !== previousScrollLeft) event.preventDefault();
+    };
+
+    scrollElement.addEventListener('wheel', handleWheel, { passive: false });
+    return () => scrollElement.removeEventListener('wheel', handleWheel);
   }, []);
 
   useEffect(() => {
@@ -270,17 +273,18 @@ export default function ForecastView({ type, weatherData, units }: ForecastViewP
       tickFormatter: (tick: number) => new Date(tick * 1000).toLocaleTimeString(locale, { 
         hour: '2-digit', 
         minute: '2-digit', 
-        hour12: units === 'imperial'
+        hour12: units === 'imperial',
+        timeZone: weatherData.timezone
       }),
     },
     daily: {
       title: t('dailyTitle'),
-      tickFormatter: (tick: number) => new Date(tick * 1000).toLocaleDateString(locale, { 
+      tickFormatter: (tick: number) => formatDayLabel(tick, weatherData.timezone, locale, { 
         month: 'short', 
         day: 'numeric' 
       }),
     },
-  }), [units, t, locale]);
+  }), [units, t, locale, weatherData.timezone]);
 
   const chartData = useMemo(() => {
     if (view !== 'chart') return [];
@@ -568,6 +572,7 @@ export default function ForecastView({ type, weatherData, units }: ForecastViewP
                       tempTicks={tempMetrics.ticks}
                       tickFormatter={config[type].tickFormatter}
                       ticks={type === 'daily' ? dailyTicks : hourlyTicks}
+                      timezone={weatherData.timezone}
                       units={units}
                     />
                   </Suspense>
@@ -581,7 +586,7 @@ export default function ForecastView({ type, weatherData, units }: ForecastViewP
                 <div className="forecast-card__list-shell min-h-0 flex-1">
                   <div
                     className="forecast-card__list flex h-full cursor-grab touch-auto snap-x snap-mandatory gap-1 overflow-x-auto overflow-y-hidden select-none"
-                    onWheel={handleListWheel}
+                    ref={listRef}
                     {...horizontalMouseDrag}
                   >
                     {type === 'daily'
@@ -590,6 +595,7 @@ export default function ForecastView({ type, weatherData, units }: ForecastViewP
                             <MemoDailyForecastItem
                               day={day}
                               units={units}
+                              timezone={weatherData.timezone}
                               chartId={chartId}
                               itemIndex={index}
                               locale={locale}

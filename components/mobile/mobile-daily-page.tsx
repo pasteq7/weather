@@ -1,7 +1,7 @@
 import { Droplets } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { WeatherData } from '@/lib/types';
-import { mapWmoToWeather } from '@/lib/utils';
+import { formatDayLabel, mapWmoToWeather } from '@/lib/utils';
 import MobilePageHeader from './mobile-page-header';
 import MobileWeatherIcon from './mobile-weather-icon';
 import type { MobileLabels } from './mobile-types';
@@ -34,8 +34,8 @@ export default function MobileDailyPage({
           return (
             <article key={time}>
               <div className="mobile-daily-list__date">
-                <strong>{formatDay(time, locale)}</strong>
-                <span>{formatDate(time, locale)}</span>
+                <strong>{formatDay(time, data.timezone, locale)}</strong>
+                <span>{formatDayLabel(time, data.timezone, locale, { day: 'numeric', month: 'short' })}</span>
               </div>
               <MobileWeatherIcon code={data.daily.weather_code[index]} className="mobile-daily-list__icon" />
               <div className="mobile-daily-list__condition">
@@ -51,11 +51,7 @@ export default function MobileDailyPage({
   );
 }
 
-function formatDay(timestamp: number, locale: string) {
-  const label = new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(new Date(timestamp * 1000));
+function formatDay(timestamp: number, timezone: string, locale: string) {
+  const label = formatDayLabel(timestamp, timezone, locale, { weekday: 'long' });
   return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
-function formatDate(timestamp: number, locale: string) {
-  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(timestamp * 1000));
 }

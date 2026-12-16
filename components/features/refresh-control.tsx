@@ -8,8 +8,10 @@ export default function RefreshControl() {
   const locale = useLocale();
   const { weatherData, lastUpdatedAt, isLoading, error, refreshData } = useAppContext();
   if (!weatherData) return null;
+  // A forecast restored from an earlier day needs more than a clock time.
+  const isFromToday = lastUpdatedAt !== null && new Date(lastUpdatedAt).toDateString() === new Date().toDateString();
   const time = lastUpdatedAt === null ? '--:--' : new Intl.DateTimeFormat(locale, {
-    hour: '2-digit', minute: '2-digit',
+    weekday: isFromToday ? undefined : 'short', hour: '2-digit', minute: '2-digit',
   }).format(lastUpdatedAt);
   const status = isLoading ? t('refreshing') : error?.source === 'weather' || error?.source === 'geocoding'
     ? t('showingPrevious', { location: weatherData.name ?? '', time }) : t('updatedAt', { time });

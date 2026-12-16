@@ -3,13 +3,14 @@
 
 import React, { createContext, useState, useContext, ReactNode, useEffect, useCallback, useMemo, useRef } from 'react';
 import { WeatherData, ApiIssueKey } from '@/lib/types';
-import { fetchWeatherByCity, fetchWeatherData, getCityNameFromCoordinates, WeatherApiError } from '@/lib/api';
+import { fetchWeatherByCity, fetchWeatherData, getCityNameFromCoordinates, parseWeatherData, WeatherApiError } from '@/lib/api';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { MeteoconStyle } from '@/lib/meteocons';
 import { hasValidCoordinates, LOCATION_STORAGE_KEY, readSavedLocation, readFavorites, resolveLegacyFavorite,
   FAVORITES_STORAGE_KEY, FAVORITES_CHANGED_EVENT } from '@/lib/location-preferences';
 import { startRefreshScheduler } from '@/lib/refresh-scheduler';
+import { readCachedForecast, saveCachedForecast } from '@/lib/weather-cache';
 
 export type ApiStatusValue = 'operational' | 'partial' | 'outage' | 'pending';
 
@@ -47,7 +48,7 @@ export interface AppError {
   occurredAt: number;
 }
 
-type AppErrorInput = AppError | {
+type AppErrorInput = {
   code: string;
   source?: AppErrorSource;
   target?: string;
@@ -124,12 +125,13 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const t = useTranslations();
   const [location, setLocation] = useState<Location>(() => readSavedLocation() ?? { lat: null, lon: null, name: null });
   const [units, setUnits] = useState<'metric' | 'imperial'>(getInitialUnits);
-  const [weatherUnits, setWeatherUnits] = useState<'metric' | 'imperial'>(units);
+  const [cachedForecast] = useState(() => readCachedForecast(location, parseWeatherData));
+  const [weatherUnits, setWeatherUnits] = useState<'metric' | 'imperial'>(cachedForecast?.units ?? units);
   const [iconStyle, setIconStyleState] = useState<MeteoconStyle>(getInitialIconStyle);
-  const [weatherData, setWeatherData] = useState<WeatherData | null>(null);
-  const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
+  const [weatherData, setWeatherData] = useState<WeatherData | null>(cachedForecast?.data ?? null);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(cachedForecast?.savedAt ?? null);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<AppError | null>(null);
+  const [errorState, setErrorState] = useState<{ input: Exclude<AppErrorInput, null>; occurredAt: number } | null>(null);
   const [isInitializing, setIsInitializing] = useState(() => !location.name && !hasCoordinates(location));
   const [apiStatus, setApiStatusState] = useState<ApiStatuses>({
     openMeteo: { status: 'operational' },
@@ -141,6 +143,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const activeFetchIdRef = useRef(0);
   const activeFetchControllerRef = useRef<AbortController | null>(null);
   const lastAttemptRef = useRef(Date.now());
+  const lostConnectionRef = useRef(false);
+  // Read through a ref so a language change does not look like a reason to refetch.
+  const translateRef = useRef(t);
   const resolvedLocationRef = useRef<{ request: Location; resolved: Location } | null>(null);
 
   const setApiStatus = useCallback((service: keyof ApiStatuses, status: ApiStatus) => {
@@ -153,10 +158,14 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     });
   }, []);
 
-  const buildAppError = useCallback((input: Exclude<AppErrorInput, null>): AppError => {
-    if ('occurredAt' in input) {
-      return input;
-    }
+  useEffect(() => {
+    translateRef.current = t;
+  }, [t]);
+
+  // Derived, so a visible error follows the selected language.
+  const error = useMemo<AppError | null>(() => {
+    if (!errorState) return null;
+    const { input, occurredAt } = errorState;
 
     const code = input.code.startsWith('ERROR_') ? input.code : 'ERROR_UNKNOWN';
     const source = input.source ?? ERROR_SOURCE_BY_CODE[code] ?? 'unknown';
@@ -186,13 +195,13 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       target: input.target,
       status: input.status,
       canRetry: input.canRetry ?? !NON_RETRYABLE_ERROR_CODES.has(code),
-      occurredAt: Date.now(),
+      occurredAt,
     };
-  }, [t]);
+  }, [errorState, t]);
 
   const reportError = useCallback((nextError: AppErrorInput) => {
-    setError(nextError ? buildAppError(nextError) : null);
-  }, [buildAppError]);
+    setErrorState(nextError && { input: nextError, occurredAt: Date.now() });
+  }, []);
 
   const setIconStyle = useCallback((style: MeteoconStyle) => {
     setIconStyleState(style);
@@ -210,7 +219,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const fetchAndSetWeather = useCallback(async (currentLocation: Location, currentUnits: 'metric' | 'imperial') => {
     if (!currentLocation.name && !hasCoordinates(currentLocation)) {
       setIsLoading(false);
-      setError(null);
+      reportError(null);
       setWeatherData(null);
       return;
     }
@@ -221,38 +230,38 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     const controller = new AbortController();
     activeFetchControllerRef.current = controller;
     lastAttemptRef.current = Date.now();
+    lostConnectionRef.current = false;
     setIsLoading(true);
-    setError(null);
+    reportError(null);
 
     try {
-      const clientTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'auto';
       let data: WeatherData;
       const resolvedLocation = resolvedLocationRef.current?.request === currentLocation
         ? resolvedLocationRef.current.resolved : currentLocation;
       let name = resolvedLocation.name;
       let lat = resolvedLocation.lat;
       let lon = resolvedLocation.lon;
-      let nonBlockingError: AppError | null = null;
+      let nonBlockingError: AppErrorInput = null;
 
       if (lat !== null && lon !== null) {
-        data = await fetchWeatherData(lat, lon, currentUnits, clientTimezone, controller.signal);
+        data = await fetchWeatherData(lat, lon, currentUnits, controller.signal);
         
         if (!name) {
           const geoResult = await getCityNameFromCoordinates(lat, lon, controller.signal);
           setApiStatus('reverseGeo', { status: geoResult.ok ? 'operational' : 'outage' });
           if (!geoResult.ok) {
-            nonBlockingError = buildAppError({
+            nonBlockingError = {
               code: 'ERROR_REVERSE_GEOCODING',
               source: 'reverseGeo',
-              target: t('Weather.currentLocation'),
+              target: translateRef.current('Weather.currentLocation'),
               reason: 'unavailable',
               canRetry: true,
-            });
+            };
           }
-          name = geoResult.name || t('Weather.currentLocation');
+          name = geoResult.name || translateRef.current('Weather.currentLocation');
         }
       } else if (name) {
-        const result = await fetchWeatherByCity(name, currentUnits, clientTimezone, controller.signal);
+        const result = await fetchWeatherByCity(name, currentUnits, controller.signal);
         setApiStatus('reverseGeo', { status: 'operational' });
         data = result;
         name = result.name || name;
@@ -265,9 +274,11 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       const completeWeatherData = { ...data, name, latitude: lat ?? undefined, longitude: lon ?? undefined };
       if (fetchId !== activeFetchIdRef.current) return;
 
+      const updatedAt = Date.now();
       setWeatherData(completeWeatherData);
       setWeatherUnits(currentUnits);
-      setLastUpdatedAt(Date.now());
+      setLastUpdatedAt(updatedAt);
+      saveCachedForecast({ savedAt: updatedAt, units: currentUnits, data: completeWeatherData });
       const savedLocation = { name, lat, lon };
       const reusableLocation = nonBlockingError ? { ...savedLocation, name: null } : savedLocation;
       resolvedLocationRef.current = { request: currentLocation, resolved: reusableLocation };
@@ -281,7 +292,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       } catch {
         // Weather remains usable when browser storage is unavailable.
       }
-      setError(nonBlockingError);
+      reportError(nonBlockingError);
 
       setApiStatus('openMeteo', { status: 'operational' });
 
@@ -290,9 +301,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       if (fetchId !== activeFetchIdRef.current) return;
 
       const weatherError = e instanceof WeatherApiError ? e : null;
+      lostConnectionRef.current = weatherError?.reason === 'network';
       const errorCode = weatherError?.code ?? (e instanceof Error ? e.message : 'ERROR_UNKNOWN');
       const errorSource = weatherError?.service ?? ERROR_SOURCE_BY_CODE[errorCode] ?? 'unknown';
-      const target = currentLocation.name ?? (hasCoordinates(currentLocation) ? t('Weather.currentLocation') : undefined);
+      const target = currentLocation.name ?? (hasCoordinates(currentLocation) ? translateRef.current('Weather.currentLocation') : undefined);
 
       if (errorSource === 'geocoding' && errorCode === 'ERROR_FETCH_COORDINATES') {
         setApiStatus('reverseGeo', { status: 'outage' });
@@ -304,20 +316,20 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       
       console.error('Weather fetch error:', e);
       
-      setError(buildAppError({
+      reportError({
         code: errorCode,
         source: errorSource,
         target,
         status: weatherError?.status,
         reason: weatherError?.reason ?? 'unknown',
-      }));
+      });
     } finally {
       if (fetchId === activeFetchIdRef.current) {
         activeFetchControllerRef.current = null;
         setIsLoading(false);
       }
     }
-  }, [t, setApiStatus, buildAppError]);
+  }, [setApiStatus, reportError]);
 
   useEffect(() => {
     if (location.name || hasCoordinates(location)) {
@@ -331,25 +343,25 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     if (name && name.trim()) {
       setLocation({ name: name.trim(), lat: null, lon: null });
       setIsInitializing(false);
-      setError(null);
+      reportError(null);
     }
-  }, []);
+  }, [reportError]);
 
   const setLocationByCoords = useCallback((lat: number, lon: number, onlyIfUnset = false) => {
     if (hasValidCoordinates(lat, lon)) {
       setLocation(previous => onlyIfUnset && (previous.name || hasCoordinates(previous)) ? previous : { lat, lon, name: null });
       setIsInitializing(false);
-      setError(null);
+      reportError(null);
     }
-  }, []);
+  }, [reportError]);
 
   const setLocationBySuggestion = useCallback(({ name, lat, lon }: { name: string; lat: number; lon: number }) => {
     if (name.trim() && hasValidCoordinates(lat, lon)) {
       setLocation({ name: name.trim(), lat, lon });
       setIsInitializing(false);
-      setError(null);
+      reportError(null);
     }
-  }, []);
+  }, [reportError]);
 
   const refreshData = useCallback(() => {
     if (activeFetchControllerRef.current) return;
@@ -372,15 +384,16 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       refresh: refreshDataSilently,
       isBusy: () => Boolean(activeFetchControllerRef.current),
       lastAttempt: () => lastAttemptRef.current,
+      lostConnection: () => lostConnectionRef.current,
       isHidden: () => document.hidden,
       schedule: (callback, delay) => window.setTimeout(callback, delay),
       cancel: (id) => window.clearTimeout(id),
-      listen: (callback) => {
-        document.addEventListener('visibilitychange', callback);
-        window.addEventListener('online', callback);
+      listen: (onResume, onReconnect) => {
+        document.addEventListener('visibilitychange', onResume);
+        window.addEventListener('online', onReconnect);
         return () => {
-          document.removeEventListener('visibilitychange', callback);
-          window.removeEventListener('online', callback);
+          document.removeEventListener('visibilitychange', onResume);
+          window.removeEventListener('online', onReconnect);
         };
       },
     });
